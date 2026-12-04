@@ -19,6 +19,7 @@ class TrussKitRankedEntry:
     scf_qstart: int = -1
     scf_qend: int = -1
     scf_members: Tuple[str, ...] = field(default_factory=tuple)
+    scf_penalty_adjust: float = 0.0
 
     def serialize_scf_entry(self) -> Dict[str, Any]:
         scf_out: Dict[str, Any] = {
@@ -35,6 +36,8 @@ class TrussKitRankedEntry:
             },
             "decision_reason": self.scf_dec_reason,
             "ood_rejected": self.scf_ood,
+            "penalty_adjustment": round(self.scf_penalty_adjust, 6),
+            "fault_penalized": self.scf_penalty_adjust > 0.0,
         }
         if self.scf_exp_arm:
             scf_out["assigned_arm"] = self.scf_exp_arm

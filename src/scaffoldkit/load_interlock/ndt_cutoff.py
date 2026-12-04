@@ -6,6 +6,11 @@ from scaffoldkit.load_interlock.contracts import (
     TrussKitGateDecision,
     TrussKitRestrictionRule,
 )
+from scaffoldkit.operator_auth import (
+    SCF_AUTH_EXPIRED,
+    SCF_AUTH_NOT_STARTED,
+    scf_grant_is_active,
+)
 
 
 def scf_in_half_open(scf_at: str, scf_start: str, scf_end: str) -> bool:
@@ -17,8 +22,14 @@ def scf_verify_user_acl(
     scf_grant: Optional[TrussKitAccessGrant],
     scf_at: str,
 ) -> Optional[str]:
+    """器材员授权闸门：撤销、超期或未到生效起点都按拒入处理。"""
     if scf_grant is not None and scf_grant.scf_revoked:
         return "SCF_OPERATOR_SUSPENDED"
+    if scf_grant is not None and scf_at and scf_grant.scf_win_start and scf_grant.scf_win_end:
+        if scf_at < scf_grant.scf_win_start:
+            return SCF_AUTH_NOT_STARTED
+        if not scf_grant_is_active(scf_at, scf_grant.scf_win_start, scf_grant.scf_win_end):
+            return SCF_AUTH_EXPIRED
     return None
 
 

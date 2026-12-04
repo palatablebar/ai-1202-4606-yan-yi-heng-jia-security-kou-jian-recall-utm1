@@ -3,6 +3,14 @@
 from scaffoldkit.db_store import StageRigLedger, resolve_scf_db_path
 from scaffoldkit.pipeline import KitDispatchPipeline
 from scaffoldkit.seed_loader import load_scf_baseline_seed, load_scf_dirty_bundle
+from scaffoldkit.allocation_orders import (
+    TrussKitAllocationOrder,
+    TrussKitAllocationOrderService,
+    TrussKitAllocationOrderNotFoundError,
+    TrussKitOrderNotTransferableError,
+    TrussKitPenaltyLedger,
+)
+from scaffoldkit.operator_auth import TrussKitOperatorAuthError
 
 PACKAGE_NAME = "scaffoldkit"
 SERVICE_TITLE = "演艺桁架安全扣件召回"
@@ -42,6 +50,12 @@ __all__ = [
     "ZONE_FIELD",
     "StageRigLedger",
     "KitDispatchPipeline",
+    "TrussKitAllocationOrder",
+    "TrussKitAllocationOrderService",
+    "TrussKitAllocationOrderNotFoundError",
+    "TrussKitOrderNotTransferableError",
+    "TrussKitOperatorAuthError",
+    "TrussKitPenaltyLedger",
     "describe_scf_package",
     "load_scf_baseline_seed",
     "load_scf_dirty_bundle",

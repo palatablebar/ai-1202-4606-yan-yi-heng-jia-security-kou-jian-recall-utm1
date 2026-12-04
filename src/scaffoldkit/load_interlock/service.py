@@ -9,11 +9,31 @@ from scaffoldkit.load_interlock.contracts import (
     TrussKitVisibilitySnapshot,
 )
 from scaffoldkit.load_interlock.ndt_cutoff import scf_evaluate_visibility
+from scaffoldkit.operator_auth import (
+    TrussKitOperatorAuthError,
+    ScfOperatorAuthDecision,
+    scf_authorize_operator,
+)
 
 
 class TrussKitRestrictionService:
     def __init__(self, scf_conn: sqlite3.Connection) -> None:
         self._scf_conn = scf_conn
+
+    def authorize_scf_operator(
+        self,
+        scf_uid: Optional[str],
+        scf_at: str,
+        *,
+        scf_require_grant: bool = False,
+    ) -> Optional[ScfOperatorAuthDecision]:
+        """配货查询/回执核验/换人交接共用的器材员授权硬闸门。"""
+        return scf_authorize_operator(
+            self._scf_conn,
+            scf_uid,
+            scf_at,
+            scf_require_grant=scf_require_grant,
+        )
 
     def current_scf_rest_gen(self) -> int:
         scf_row = self._scf_conn.execute(

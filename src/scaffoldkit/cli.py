@@ -14,6 +14,9 @@ from scaffoldkit.db_store import StageRigLedger, resolve_scf_db_path
 from scaffoldkit.http_app import create_scf_http_server
 from scaffoldkit.pipeline import (
     TrussKitPipelineConflictError,
+    TrussKitPipelineOperatorAuthError,
+    TrussKitPipelineOrderNotTransferableError,
+    TrussKitPipelineOrderNotFoundError,
     TrussKitPipelineStaleReceiptError,
     KitDispatchPipeline,
 )
@@ -87,11 +90,58 @@ def build_scf_parser() -> argparse.ArgumentParser:
 
     p_verify = sub.add_parser("verify-receipt", help="校验历史回执是否仍然有效")
     p_verify.add_argument("--receipt-id", required=True, help="回执编号")
+    p_verify.add_argument("--user-id", default=None, help="器材员标识（授权超期/撤销时核验被拦）")
+    p_verify.add_argument("--at", default="2026-12-02T10:00:00Z", help="核验时间戳（ISO-8601 UTC）")
 
     p_fb = sub.add_parser("feedback", help="提交绑定回执的确认反馈")
     p_fb.add_argument("--receipt-id", required=True, help="回执编号")
     p_fb.add_argument("--note", default="cli_confirmed", help="反馈备注")
     p_fb.add_argument("--at", default="2026-12-02T11:15:00Z", help="反馈时间戳")
+    p_fb.add_argument("--user-id", default=None, help="提交反馈的器材员标识")
+    p_fb.add_argument("--kit-id", default=None, help="反馈涉及的扣件编号（退货/故障降权）")
+    p_fb.add_argument("--kind", choices=["return", "fault", "return_fault"], default=None, help="报告类别")
+
+    p_order = sub.add_parser("issue-order", aliases=["allocate", "issue-allocation-order"], help="从召回入口为舞台签发可核验配货单")
+    p_order.add_argument("--query", required=True, help="待处理业务查询文本")
+    p_order.add_argument("--at", default="2026-12-02T10:00:00Z", help="评估/出单时间戳")
+    p_order.add_argument("--stage", default="", help="舞台标识/名称")
+    p_order.add_argument("--zone", "--truss-profile", "--profile", dest="zone", default="", help="目标桁架断面（truss_profile）")
+    p_order.add_argument("--cap", type=int, default=None, help="配货上限（默认取 --limit 或 5）")
+    p_order.add_argument("--limit", type=int, default=5, help="召回最大条数（配货上限兜底）")
+    p_order.add_argument("--operator", "--user-id", dest="operator_id", default=None, help="器材员标识（须授权有效）")
+    p_order.add_argument("--subject-id", default="", help="实验分流主体标识")
+    p_order.add_argument("--layer", default="", help="互斥实验层名")
+    p_order.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
+    p_order.add_argument("--quantities", default=None, help="可选 JSON：{kit_id: 数量}")
+    p_order.add_argument("--note", default="", help="出单备注")
+
+    p_orders = sub.add_parser("list-orders", aliases=["orders"], help="列出配货单")
+    p_orders.add_argument("--stage", default="", help="按舞台过滤")
+    p_orders.add_argument("--zone", "--truss-profile", dest="zone", default="", help="按桁架断面过滤")
+    p_orders.add_argument("--operator", "--user-id", dest="operator_id", default=None, help="按持有/签发器材员过滤")
+    p_orders.add_argument("--status", default="", help="按状态过滤")
+    p_orders.add_argument("--at", default="2026-12-02T10:00:00Z", help="授权判定时间戳")
+    p_orders.add_argument("--limit", type=int, default=100, help="最多返回条数")
+
+    p_verify_order = sub.add_parser("verify-order", aliases=["check-order"], help="核验配货单摘要与配货条件")
+    p_verify_order.add_argument("--order-id", required=True, help="配货单号")
+    p_verify_order.add_argument("--at", default="2026-12-02T10:00:00Z", help="核验时间戳")
+    p_verify_order.add_argument("--operator", "--user-id", dest="operator_id", default=None, help="器材员标识")
+
+    p_handover = sub.add_parser("handover-order", aliases=["handover"], help="撤权后把在途配货单换人交接")
+    p_handover.add_argument("--order-id", required=True, help="配货单号")
+    p_handover.add_argument("--to-operator", "--new-operator", "--user-id", dest="to_operator_id", required=True, help="接手器材员标识（须授权有效）")
+    p_handover.add_argument("--from-operator", dest="from_operator_id", default="", help="交出器材员标识（可选）")
+    p_handover.add_argument("--note", default="cli_handover", help="交接备注")
+    p_handover.add_argument("--at", default="2026-12-02T11:30:00Z", help="交接时间戳")
+
+    p_fault = sub.add_parser("report-fault", help="对有效回执提交退货/故障报告并对扣件降权（重试幂等）")
+    p_fault.add_argument("--receipt-id", required=True, help="有效回执编号")
+    p_fault.add_argument("--kit-id", required=True, help="对应扣件批次编号")
+    p_fault.add_argument("--kind", choices=["return", "fault", "return_fault"], default="fault", help="报告类别")
+    p_fault.add_argument("--note", default="", help="故障描述备注")
+    p_fault.add_argument("--at", default="2026-12-02T11:20:00Z", help="报告时间戳")
+    p_fault.add_argument("--user-id", default=None, help="提交人器材员标识")
 
     return parser
 
@@ -208,17 +258,110 @@ def run_scf_cli(argv: Optional[Sequence[str]] = None) -> int:
             return 0
 
         if ns.command == "verify-receipt":
-            chk = pipe.verify_scf_receipt(ns.receipt_id)
+            chk = pipe.verify_scf_receipt(ns.receipt_id, operator_id=ns.user_id, at=ns.at)
             _print_scf_json(chk)
             return 0 if chk["valid"] else 2
 
         if ns.command == "feedback":
-            _print_scf_json(pipe.submit_scf_feedback(ns.receipt_id, ns.note, ns.at))
+            payload: Dict[str, Any] = {}
+            if ns.kit_id:
+                payload["kit_id"] = ns.kit_id
+            if ns.kind:
+                payload["report_type"] = ns.kind
+            _print_scf_json(
+                pipe.submit_scf_feedback(
+                    ns.receipt_id,
+                    ns.note,
+                    ns.at,
+                    payload=payload or None,
+                    operator_id=ns.user_id,
+                )
+            )
+            return 0
+
+        if ns.command in ("issue-order", "allocate", "issue-allocation-order"):
+            quantities = json.loads(ns.quantities) if ns.quantities else None
+            out = pipe.issue_scf_allocation_order(
+                query_text=ns.query,
+                at=ns.at,
+                zone=ns.zone,
+                stage=ns.stage,
+                cap=ns.cap,
+                limit=ns.limit,
+                operator_id=ns.operator_id,
+                subject_id=ns.subject_id,
+                layer=ns.layer,
+                history=ns.history or None,
+                quantities=quantities,
+                note=ns.note,
+            )
+            _print_scf_json(out)
+            return 0
+
+        if ns.command in ("list-orders", "orders"):
+            _print_scf_json(
+                pipe.list_scf_allocation_orders(
+                    stage=ns.stage,
+                    truss_profile=ns.zone,
+                    operator_id=ns.operator_id,
+                    status=ns.status,
+                    limit=ns.limit,
+                    at=ns.at,
+                )
+            )
+            return 0
+
+        if ns.command in ("verify-order", "check-order"):
+            chk = pipe.verify_scf_allocation_order(
+                ns.order_id,
+                at=ns.at,
+                operator_id=ns.operator_id,
+            )
+            _print_scf_json(chk)
+            return 0 if chk["valid"] else 2
+
+        if ns.command in ("handover-order", "handover"):
+            out = pipe.handover_scf_allocation_order(
+                ns.order_id,
+                to_operator_id=ns.to_operator_id,
+                at=ns.at,
+                note=ns.note,
+                from_operator_id=ns.from_operator_id or "",
+            )
+            _print_scf_json(out)
+            return 0
+
+        if ns.command == "report-fault":
+            payload = {"kit_id": ns.kit_id, "report_type": ns.kind}
+            note = ns.note or f"{ns.kind}:{ns.kit_id}"
+            out = pipe.submit_scf_feedback(
+                ns.receipt_id,
+                note,
+                ns.at,
+                payload=payload,
+                operator_id=ns.user_id,
+            )
+            _print_scf_json(out)
             return 0
 
         return 2
-    except (TrussKitPipelineConflictError, TrussKitPipelineStaleReceiptError, ValueError) as exc:
-        _print_scf_json({"error": str(exc)})
+    except (
+        TrussKitPipelineConflictError,
+        TrussKitPipelineStaleReceiptError,
+        TrussKitPipelineOperatorAuthError,
+        TrussKitPipelineOrderNotFoundError,
+        TrussKitPipelineOrderNotTransferableError,
+        ValueError,
+    ) as exc:
+        detail = getattr(exc, "serialize_scf_auth_error", None)
+        if callable(detail):
+            _print_scf_json(detail())
+        elif isinstance(exc, TrussKitPipelineOrderNotTransferableError):
+            _print_scf_json(
+                {"error": str(exc), "assessment": exc.scf_assessment.serialize_scf_assessment()}
+            )
+        else:
+            _print_scf_json({"error": str(exc)})
         return 2
     finally:
         store.close()

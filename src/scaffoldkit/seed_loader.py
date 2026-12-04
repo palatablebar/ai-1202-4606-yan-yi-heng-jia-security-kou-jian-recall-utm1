@@ -57,6 +57,9 @@ def load_scf_baseline_seed(
                 "scf_restriction_rules",
                 "scf_telemetry_feed",
                 "scf_issued_receipts",
+                "scf_allocation_orders",
+                "scf_order_handover_events",
+                "scf_kit_penalties",
                 "scf_runtime_state",
             ):
                 conn.execute(f"DELETE FROM {tbl}")

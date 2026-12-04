@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 from scaffoldkit.rigging_parser.contracts import TrussKitParsedQuery
 from scaffoldkit.load_interlock.contracts import TrussKitVisibilitySnapshot
 from scaffoldkit.bundle_ranker.contracts import TrussKitRankingPlan
+from scaffoldkit.operator_auth import scf_authorize_operator
 from scaffoldkit.handover_log.contracts import TrussKitEditionVector, TrussKitReceiptCheck, HandoverReceipt
 from scaffoldkit.handover_log.rig_receipt import (
     scf_atomic_write_json,
@@ -109,14 +110,28 @@ class TrussKitAuditService:
             scf_feedback_cnt=int(scf_row[7]),
         )
 
-    def verify_scf_receipt(self, scf_receipt_id: str) -> TrussKitReceiptCheck:
+    def verify_scf_receipt(
+        self,
+        scf_receipt_id: str,
+        scf_operator_id: Optional[str] = None,
+        scf_at: str = "2026-12-02T10:00:00Z",
+    ) -> TrussKitReceiptCheck:
+        # 器材员授权超期/撤销时，回执核验与配货查询一样先被拦下。
+        scf_authorize_operator(self._scf_conn, scf_operator_id, scf_at)
         scf_slip = self.load_scf_receipt(scf_receipt_id)
         if scf_slip is None:
             return TrussKitReceiptCheck(scf_receipt_id=scf_receipt_id, scf_valid=False, scf_block_reason="SCF_RECEIPT_NOT_FOUND")
         scf_live = self.read_scf_editions()
         return scf_compare_editions(scf_receipt_id, scf_slip.scf_editions, scf_live)
 
-    def submit_scf_feedback(self, scf_receipt_id: str, scf_note: str, scf_at: str) -> Dict[str, Any]:
+    def submit_scf_feedback(
+        self,
+        scf_receipt_id: str,
+        scf_note: str,
+        scf_at: str,
+        scf_operator_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        scf_authorize_operator(self._scf_conn, scf_operator_id, scf_at)
         scf_chk = self.verify_scf_receipt(scf_receipt_id)
         if not scf_chk.scf_valid:
             raise TrussKitStaleReceiptError(scf_chk)

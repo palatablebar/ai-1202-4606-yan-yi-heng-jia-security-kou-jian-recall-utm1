@@ -115,8 +115,62 @@ def _build_scf_schema_statements() -> Tuple[str, ...]:
             scf_updated_at TEXT NOT NULL
         )
         """,
+        """
+        CREATE TABLE IF NOT EXISTS scf_allocation_orders (
+            scf_order_id TEXT PRIMARY KEY,
+            scf_order_seq INTEGER NOT NULL UNIQUE,
+            scf_stage TEXT NOT NULL DEFAULT '',
+            scf_truss_profile TEXT NOT NULL DEFAULT '',
+            scf_cap INTEGER NOT NULL,
+            scf_query_text TEXT NOT NULL,
+            scf_issued_at TEXT NOT NULL,
+            scf_operator_id TEXT NOT NULL DEFAULT '',
+            scf_status TEXT NOT NULL,
+            scf_receipt_id TEXT NOT NULL DEFAULT '',
+            scf_edition_digest TEXT NOT NULL DEFAULT '',
+            scf_editions_json TEXT NOT NULL DEFAULT '{}',
+            scf_lines_json TEXT NOT NULL,
+            scf_item_ids_json TEXT NOT NULL,
+            scf_order_digest TEXT NOT NULL,
+            scf_params_json TEXT NOT NULL DEFAULT '{}',
+            scf_provenance_json TEXT NOT NULL DEFAULT '{}',
+            scf_assignee_id TEXT NOT NULL DEFAULT '',
+            scf_handover_count INTEGER NOT NULL DEFAULT 0,
+            scf_created_at TEXT NOT NULL,
+            scf_updated_at TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS scf_order_handover_events (
+            scf_handover_id TEXT PRIMARY KEY,
+            scf_order_id TEXT NOT NULL,
+            scf_from_operator_id TEXT NOT NULL DEFAULT '',
+            scf_to_operator_id TEXT NOT NULL,
+            scf_handed_at TEXT NOT NULL,
+            scf_note TEXT NOT NULL DEFAULT '',
+            scf_decision_json TEXT NOT NULL,
+            scf_created_at TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS scf_kit_penalties (
+            scf_penalty_id TEXT PRIMARY KEY,
+            scf_event_key TEXT NOT NULL UNIQUE,
+            kit_id TEXT NOT NULL,
+            scf_receipt_id TEXT NOT NULL,
+            scf_report_kind TEXT NOT NULL,
+            scf_penalty_points REAL NOT NULL DEFAULT 1.0,
+            scf_reason TEXT NOT NULL DEFAULT '',
+            scf_reported_at TEXT NOT NULL,
+            scf_created_at TEXT NOT NULL
+        )
+        """,
         "CREATE INDEX IF NOT EXISTS idx_scf_tel_item ON scf_telemetry_feed (kit_id, scf_sampled_at)",
         "CREATE INDEX IF NOT EXISTS idx_scf_rest_item ON scf_restriction_rules (kit_id, scf_is_blocked)",
+        "CREATE INDEX IF NOT EXISTS idx_scf_order_profile ON scf_allocation_orders (scf_truss_profile, scf_issued_at)",
+        "CREATE INDEX IF NOT EXISTS idx_scf_order_operator ON scf_allocation_orders (scf_operator_id, scf_assignee_id)",
+        "CREATE INDEX IF NOT EXISTS idx_scf_handover_order ON scf_order_handover_events (scf_order_id)",
+        "CREATE INDEX IF NOT EXISTS idx_scf_penalty_kit ON scf_kit_penalties (kit_id)",
     )
 
 
@@ -161,6 +215,9 @@ class StageRigLedger:
             "restrictions": "scf_restriction_rules",
             "telemetry_points": "scf_telemetry_feed",
             "receipts": "scf_issued_receipts",
+            "allocation_orders": "scf_allocation_orders",
+            "handover_events": "scf_order_handover_events",
+            "kit_penalties": "scf_kit_penalties",
         }
         counts: Dict[str, int] = {}
         for label, tbl_name in table_map.items():

@@ -19,6 +19,7 @@
 - **M5 `fatigue_metrics`（疲劳周次双时点监测）**：按检测与同步双时点读取受力疲劳度并提供标称兜底。
 - **M6 `bundle_ranker`（成套配货安全排序）**：兼顾荷载安全系数、成套完整度与融合秩次输出清单。
 - **M7 `handover_log`（出库交接与失效审计）**：签发绑定探伤世代的交接回执，禁租更新后拒收旧单。
+- **M8 `allocation_orders`（舞台配货单台账与撤权换人交接）**：从召回入口固化可核验配货单，按桁架断面/配货上限并发分别编号且旧单不覆盖；器材员授权超期/撤销统一拦截配货查询与回执核验；旧单证据复核后可换人交接；有效回执的退货/故障对扣件幂等降权。
 
 ## 快速开始
 
@@ -31,8 +32,30 @@ PYTHONPATH=src python3 -m scaffoldkit status
 PYTHONPATH=src python3 -m scaffoldkit recall-kits --query "重型快拆扣 主架" --at "2026-12-02T10:00:00Z"
 PYTHONPATH=src python3 -m scaffoldkit demo-dirty
 
+# 2b. 从召回入口为舞台出可核验配货单（种子自带 stage-officer-01/02 有效授权）
+PYTHONPATH=src python3 -m scaffoldkit issue-order --query "重型快拆扣 主架" \
+  --stage "主舞台" --zone "T400方架" --cap 2 --operator stage-officer-01
+PYTHONPATH=src python3 -m scaffoldkit list-orders
+PYTHONPATH=src python3 -m scaffoldkit handover-order --order-id "ORD-..." \
+  --to-operator stage-officer-02 --at "2026-12-02T11:30:00Z"
+
 # 3. 启动 HTTP 服务（默认端口 18245）
 PYTHONPATH=src python3 -m scaffoldkit serve --host 0.0.0.0 --port 18245
+```
+
+配货单 HTTP 用法：
+
+```bash
+# 出单（不同 truss_profile / cap 即使选到同批扣件也分别编号）
+curl -s -X POST http://127.0.0.1:18245/api/v1/allocation-orders \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"重型快拆扣 主架","at":"2026-12-02T10:00:00Z","stage":"主舞台","truss_profile":"T400方架","cap":2,"operator_id":"stage-officer-01"}'
+# 撤权后换人交接（响应 assessment/proven_conditions 说明旧单仍能证明的配货条件）
+curl -s -X POST http://127.0.0.1:18245/api/v1/allocation-orders/ORD-.../handover \
+  -H 'Content-Type: application/json' -d '{"to_operator_id":"stage-officer-02","at":"2026-12-02T11:30:00Z"}'
+# 有效回执报退货故障：后续排序降权，重复提交不重复扣分
+curl -s -X POST http://127.0.0.1:18245/api/v1/receipts/HND-.../feedback \
+  -H 'Content-Type: application/json' -d '{"note":"SCF-602 退货故障","kit_id":"SCF-602","at":"2026-12-02T11:20:00Z"}'
 ```
 
 ## 运行测试

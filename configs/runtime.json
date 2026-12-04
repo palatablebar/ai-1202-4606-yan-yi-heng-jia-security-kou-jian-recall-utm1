@@ -63,6 +63,12 @@
       "package": "handover_log",
       "title": "出库交接与失效审计",
       "entry": "receipt/feedback"
+    },
+    {
+      "id": "M8",
+      "package": "allocation_orders",
+      "title": "舞台配货单台账与撤权换人交接",
+      "entry": "allocation-orders/handover/penalties"
     }
   ]
 }

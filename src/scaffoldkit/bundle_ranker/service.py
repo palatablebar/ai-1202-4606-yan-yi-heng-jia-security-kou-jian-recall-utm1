@@ -59,10 +59,17 @@ class TrussKitRankerService:
         scf_subj: str = "",
         scf_layer: str = "",
         scf_at: str = "2026-12-02T10:00:00Z",
+        scf_penalty_map: Optional[Dict[str, float]] = None,
     ) -> TrussKitRankingPlan:
         if not scf_rec.scf_hits:
             scf_ref = "SCF_REFUSED_NO_AUTHORIZED_EVIDENCE" if "fulfillment" == "dialog_rag" else ""
             return TrussKitRankingPlan(scf_outcome_code=scf_rec.scf_status, scf_entries=(), scf_answer=scf_ref)
         scf_imap = {it.kit_id: it for it in rig_packs}
-        scf_ents = scf_select_entries(scf_rec.scf_hits, scf_imap, scf_bundle.scf_signals, scf_limit=scf_limit)
+        scf_ents = scf_select_entries(
+            scf_rec.scf_hits,
+            scf_imap,
+            scf_bundle.scf_signals,
+            scf_limit=scf_limit,
+            scf_penalty_map=scf_penalty_map,
+        )
         return TrussKitRankingPlan(scf_outcome_code=scf_rec.scf_status, scf_entries=tuple(scf_ents))

@@ -130,6 +130,40 @@
       "suspended": true
     }
   ],
+  "grants": [
+    {
+      "user_id": "stage-officer-01",
+      "tenant": "touring-stage",
+      "role": "stage_equipment_officer",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "revoked": false
+    },
+    {
+      "user_id": "stage-officer-02",
+      "tenant": "touring-stage",
+      "role": "stage_equipment_officer",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "revoked": false
+    },
+    {
+      "user_id": "officer-expired-01",
+      "tenant": "touring-stage",
+      "role": "stage_equipment_officer",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2026-11-30T00:00:00Z",
+      "revoked": false
+    },
+    {
+      "user_id": "officer-revoked-01",
+      "tenant": "touring-stage",
+      "role": "stage_equipment_officer",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "revoked": true
+    }
+  ],
   "telemetry": [
     {
       "item_id": "SCF-601",
