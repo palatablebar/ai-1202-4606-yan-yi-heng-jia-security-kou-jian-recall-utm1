@@ -1,0 +1,68 @@
+{
+  "service": "scaffoldkit",
+  "title": "演艺桁架安全扣件召回",
+  "actor": "舞台工程器材主管",
+  "mode": "fulfillment",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18245,
+    "endpoint": "/api/v1/kits"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "SCAFFOLDKIT_DB_PATH",
+    "default_path": "data/scaffoldkit_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "truss_profile",
+    "metric_name": "safe_load_kn",
+    "metric_unit": "kN",
+    "alt_unit": "N",
+    "alt_scale": 0.001,
+    "result_field": "approved_kits"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "rigging_parser",
+      "title": "桁架扣件术语规整",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "truss_registry",
+      "title": "器材台账增量发布",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "load_interlock",
+      "title": "探伤超期与荷载禁租",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "kit_candidates",
+      "title": "规格与成套共现召回",
+      "entry": "kits"
+    },
+    {
+      "id": "M5",
+      "package": "fatigue_metrics",
+      "title": "疲劳周次双时点监测",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "bundle_ranker",
+      "title": "成套配货安全排序",
+      "entry": "kits"
+    },
+    {
+      "id": "M7",
+      "package": "handover_log",
+      "title": "出库交接与失效审计",
+      "entry": "receipt/feedback"
+    }
+  ]
+}

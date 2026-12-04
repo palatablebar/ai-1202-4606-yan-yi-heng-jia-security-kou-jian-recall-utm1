@@ -1,0 +1,176 @@
+{
+  "service": "scaffoldkit",
+  "domain_label": "演艺舞台桁架器材",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "S-01",
+      "source": "重型快拆扣",
+      "canonical": "50mm铝桁架旋转双扣件",
+      "priority": 24,
+      "equiv_group": "rig-swivel",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "S-02",
+      "source": "重型快拆扣",
+      "canonical": "轻型展板塑料卡扣",
+      "priority": 3,
+      "equiv_group": "rig-plastic",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "S-03",
+      "source": "顶棚防坠链",
+      "canonical": "高空灯架二次安全钢丝绳",
+      "priority": 20,
+      "equiv_group": "rig-safety",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "SCF-601",
+      "title": "50mm铝桁架旋转双扣件 7.5kN 成套包",
+      "zone": "T400方架",
+      "code": "SWV-50-75",
+      "tags": [
+        "50mm铝桁架旋转双扣件",
+        "T400",
+        "探伤合格",
+        "主架"
+      ],
+      "base_metric": 7.5,
+      "base_score": 0.91,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "SCF-602",
+      "title": "50mm铝桁架旋转双扣件 10kN 巡演加强套",
+      "zone": "T400方架",
+      "code": "SWV-50-100",
+      "tags": [
+        "50mm铝桁架旋转双扣件",
+        "10kN",
+        "巡演",
+        "主架"
+      ],
+      "base_metric": 10.2,
+      "base_score": 0.89,
+      "exposure_pos": 4,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "SCF-603",
+      "title": "高空灯架二次安全钢丝绳 12kN 套装",
+      "zone": "灯桥横梁",
+      "code": "SFT-12-WIRE",
+      "tags": [
+        "高空灯架二次安全钢丝绳",
+        "防坠",
+        "灯桥",
+        "主架"
+      ],
+      "base_metric": 12.0,
+      "base_score": 0.85,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "SCF-604",
+      "title": "50mm铝桁架旋转双扣件 未探伤停租批",
+      "zone": "T400方架",
+      "code": "SWV-BAN",
+      "tags": [
+        "50mm铝桁架旋转双扣件",
+        "主架",
+        "巡演"
+      ],
+      "base_metric": 8.0,
+      "base_score": 0.96,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "SCF-605",
+      "title": "50mm铝桁架旋转双扣件 5kN 侧翼辅助套",
+      "zone": "T300三角架",
+      "code": "SWV-50-50",
+      "tags": [
+        "50mm铝桁架旋转双扣件",
+        "侧翼",
+        "轻载"
+      ],
+      "base_metric": 5.4,
+      "base_score": 0.81,
+      "exposure_pos": 5,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "SCF-604",
+      "reason": "NDT_INSPECTION_OVERDUE",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "SCF-601",
+      "value": 7.6,
+      "unit": "kN",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T03:00:00Z",
+      "ingested_at": "2026-12-01T03:02:00Z"
+    },
+    {
+      "item_id": "SCF-602",
+      "value": 10400.0,
+      "unit": "N",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T04:00:00Z",
+      "ingested_at": "2026-12-01T04:03:00Z"
+    },
+    {
+      "item_id": "SCF-601",
+      "value": 2.1,
+      "unit": "kN",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T20:00:00Z",
+      "ingested_at": "2026-12-02T20:01:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "重型快拆扣 主架",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": "T400方架"
+    },
+    "dirty": {
+      "text": "重型快拆扣́ Ｔ４００",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "桥梁斜拉索锚具张拉机",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}
